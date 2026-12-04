@@ -43,7 +43,8 @@ repos, and theirs aren't ported here, unless the owner asks.
   field and the last `topHostRounds` (2) region rounds the next week at the
   region's top seed's field (`node.wk`, `postWeeks().regional2`). Women's default
   is 4 regions of 8 (32 teams), men's 4 of 6 (24, top two seeds bye).
-  Conference tournaments are single elimination only. User-facing text never
+  Conference tournaments are single elimination, or a custom bracket
+  from the bracket editor (below). User-facing text never
   says NCAA, MCWS, set, kills, innings or runs.
 - Selection uses the Power Index (NPI): `npi` in `js/standings.js`, with
   each side's NCAA Division III dials in `settings.npi` (`NPI_BY_SIDE` in
@@ -186,6 +187,16 @@ repos, and theirs aren't ported here, unless the owner asks.
   the selection index (`settings.index` 'kpi', `usesKpi`; `rating()` then
   returns it, the committee keeping its tiers). Otherwise it's a Tier 2
   criterion of the committee (`kpiRank` in `committeeSheet`, the owner's ask).
+- Custom conference tournaments (Dec. 2026, the owner's ask): brackets
+  built in AAU Dynasty's bracket editor (IndexedDB `aau-brackets`, read
+  by `js/bracket-library.js`, never created here; schema and resolver in
+  `js/custom-bracket.js`, a verbatim copy of the hub's
+  `js/bracket-core.js`) show under "Bracket editor" in each conference's
+  format pick (Standings → Commissioner, Postseason) when they fit the
+  conference. Picking one copies it into `settings.customBrackets`
+  (format 'custom:<id>', size fixed to the bracket's teams); the event is
+  `kind: 'custom'` (pools, `final`, `flipOf`), drawn by
+  `customBracketView` as pool tables and day columns.
 
 ## Before every commit
 
