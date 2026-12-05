@@ -608,3 +608,36 @@ console.log(`${n} checks ok in ${Date.now() - t0} ms`);
   }
   console.log('  up to 16 a region ok');
 }
+
+// Regional hosts (the owner's rule, Dec. 2026): early rounds at the highest
+// seed in each group, the last two rounds the week after at the highest seed
+// left in the region.
+{ const LG = await import('../js/league.js'), PS = await import('../js/postseason.js'), ST = await import('../js/standings.js');
+  for (const per of [16, 12, 8]) {
+    const L = LG.newLeague({ side: 'women' }), s = LG.currentSeason(L);
+    s.settings.ncaa = { ...(s.settings.ncaa || {}), regionals: 4, perRegional: per, wsSize: 4 };
+    LG.simGames(s, () => true, { autoLock: true });
+    assert.equal(s.phase, 'complete');
+    const W = PS.postWeeks(s), rounds = Math.ceil(Math.log2(per));
+    for (const ev of s.post.regionals) {
+      assert.ok(ev.podHosts, 'the rule is on for a new field');
+      const games = s.games.filter(g => g.event === ev.id), seedOf = t => ev.seeds.indexOf(t);
+      const round = g => +/^R(\d+)-/.exec(g.node)[1], last = Math.max(...games.map(round));
+      const at = g => PS.gameVenue(s, g).host;
+      const stage = games.filter(g => round(g) >= last - 1), early = games.filter(g => round(g) < last - 1);
+      const entrants = [...new Set(stage.filter(g => round(g) === last - 1).flatMap(g => [g.home, g.away]))];
+      const best = entrants.reduce((b, t) => (seedOf(t) < seedOf(b) ? t : b));
+      for (const g of stage) { assert.equal(at(g), best, `${per}: last two rounds at the highest seed left`); assert.equal(g.week, W.regional2); }
+      for (const g of early) {
+        assert.equal(g.week, W.regional);
+        const host = at(g);
+        if (rounds === 3) assert.equal(host, seedOf(g.home) < seedOf(g.away) ? g.home : g.away, 'first round at the higher seed');
+        else assert.ok(seedOf(host) <= Math.min(seedOf(g.home), seedOf(g.away)), `${per}: early rounds at the group's highest seed`);
+      }
+      if (rounds === 4) { // four groups: each early match's host is the best seed of its group
+        const hosts = new Set(early.map(at)); assert.ok(hosts.size <= 4, 'four group hosts');
+      }
+    }
+  }
+  console.log('  regional hosts ok');
+}

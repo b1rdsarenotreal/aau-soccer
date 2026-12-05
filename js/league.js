@@ -1,17 +1,17 @@
 // League (dynasty) lifecycle: creating the league, saving results,
 // simulating, adding teams and conferences, and rolling into new seasons.
 
-import { DEFAULT_LOGOS, AAU_LOGO_SET } from './logo-import.js?v=20261204232705';
-import { START_YEAR, CONFERENCES, CONF_LOGO_LINKS, COACHES, SIDES, sideOf, conferencesFor, seedTeams, makeTeam, fillSite } from './data.js?v=20261204232705';
-import { generateSchedule, blankGame, DAY_ORDER, DEFAULT_REG_WEEKS, DEFAULT_TOURNEY_WEEKS, DEFAULT_CONF_MATCHES, DEFAULT_MAX_MATCHES, PER_WEEK, confWeeksFor, confWeeksMax, confRounds, confSeriesCounts, confTarget } from './schedule.js?v=20261204232705';
-import { simulateGame, estimateHitsErrors, OVR_WEIGHTS } from './sim.js?v=20261204232705';
-import { generatePoll, releaseDuePolls } from './polls.js?v=20261204232705';
-import { replayRatings, ensureBase } from './ratings.js?v=20261204232705';
-import { progress, lockField, postWeeks, allEvents, regWeeksOf, fieldSize, DEFAULT_NCAA, OLD_DEFAULT_NCAA, pickConfHosts, postseasonFinish, citySiteNames, wsTeams } from './postseason.js?v=20261204232705';
-import { isFinal, records, INDEPENDENT } from './standings.js?v=20261204232705';
-import { rng, normal, clamp, hashStr } from './util.js?v=20261204232705';
-import { renamePartnerTeam } from './partners.js?v=20261204232705';
-import { legacyUnits, recruitingPlan, applyPlan, pipeline, lastYear, unitValue, starsFromRank } from './recruiting.js?v=20261204232705';
+import { DEFAULT_LOGOS, AAU_LOGO_SET } from './logo-import.js?v=20261204235008';
+import { START_YEAR, CONFERENCES, CONF_LOGO_LINKS, COACHES, SIDES, sideOf, conferencesFor, seedTeams, makeTeam, fillSite } from './data.js?v=20261204235008';
+import { generateSchedule, blankGame, DAY_ORDER, DEFAULT_REG_WEEKS, DEFAULT_TOURNEY_WEEKS, DEFAULT_CONF_MATCHES, DEFAULT_MAX_MATCHES, PER_WEEK, confWeeksFor, confWeeksMax, confRounds, confSeriesCounts, confTarget } from './schedule.js?v=20261204235008';
+import { simulateGame, estimateHitsErrors, OVR_WEIGHTS } from './sim.js?v=20261204235008';
+import { generatePoll, releaseDuePolls } from './polls.js?v=20261204235008';
+import { replayRatings, ensureBase } from './ratings.js?v=20261204235008';
+import { progress, lockField, postWeeks, ncaaConfig, allEvents, regWeeksOf, fieldSize, DEFAULT_NCAA, OLD_DEFAULT_NCAA, pickConfHosts, postseasonFinish, citySiteNames, wsTeams } from './postseason.js?v=20261204235008';
+import { isFinal, records, INDEPENDENT } from './standings.js?v=20261204235008';
+import { rng, normal, clamp, hashStr } from './util.js?v=20261204235008';
+import { renamePartnerTeam } from './partners.js?v=20261204235008';
+import { legacyUnits, recruitingPlan, applyPlan, pipeline, lastYear, unitValue, starsFromRank } from './recruiting.js?v=20261204235008';
 
 export const SCHEMA_VERSION = 4;
 
@@ -784,7 +784,11 @@ export function weekName(w, season) {
   if (season) {
     const W = postWeeks(season);
     const names = { [W.conf]: 'Conf. Tournaments', [W.regional]: W.regional2 ? 'First Round' : 'Regionals', [W.mcws]: season.settings?.mcwsName || 'College Cup' };
-    if (W.regional2) names[W.regional2] = 'Second & Third Rounds';
+    if (W.regional2) { // the owner's rule, Dec. 2026: early rounds, then the last two
+      const rounds = Math.ceil(Math.log2(Math.max(2, ncaaConfig(season).perRegional))), pre = Math.max(1, rounds - 2), ord = ['First', 'Second', 'Third', 'Fourth'];
+      names[W.regional] = pre === 1 ? 'First Round' : `${ord.slice(0, pre).join(' & ')} Rounds`;
+      names[W.regional2] = `${ord[pre]} & ${ord[pre + 1] || 'Final'} Rounds`;
+    }
     if (W.super) names[W.super] = 'Super Regionals';
     if (names[w]) return names[w];
   }

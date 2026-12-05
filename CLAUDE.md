@@ -39,9 +39,13 @@ repos, and theirs aren't ported here, unless the owner asks.
   a row; the rounds are then dealt out to the non-conference dates at random.
 - Postseason stages keep the MCS internal names: `regionals` = regions,
   `supers` = super regionals, `mcws` = the College Cup. With
-  `ncaa.homeSites` (the default) the first round is at the higher seed's
-  field and the last `topHostRounds` (2) region rounds the next week at the
-  region's top seed's field (`node.wk`, `postWeeks().regional2`). Women's default
+  `ncaa.homeSites` (the default) the region's last two rounds are played
+  the next week (`node.wk`, `postWeeks().regional2`) at the field of the
+  highest seed still in it, and each earlier match at the field of the
+  highest seed in its group (four, or three with a bye, in a region of 9 to
+  16; the higher seed in a region of 5 to 8): `regionalHost`, `ev.podHosts`,
+  the owner's rule, Dec. 2026 (fields announced before keep the top seed's
+  field, `topHostRounds`). Women's default
   is 4 regions of 8 (32 teams), men's 4 of 6 (24, top two seeds bye).
   Conference tournaments are single elimination, or a custom bracket
   from the bracket editor (below). User-facing text never
