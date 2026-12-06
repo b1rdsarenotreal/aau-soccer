@@ -21,11 +21,11 @@
 // supers and mcws. The format is locked into the season when the field is
 // announced.
 
-import { blankGame, DAY_ORDER } from './schedule.js?v=20261204235008';
-import { sameConf, records, rpi, rating, indexName, usesNpi, confStandings, conferences, isFinal, winnerOf, loserOf, isTie, resultFor, regularSeasonDone, regSeasonChamp, regSeasonChamps, quadrants, kpi, usesKpi } from './standings.js?v=20261204235008';
-import { generatePoll } from './polls.js?v=20261204235008';
-import { hashStr } from './util.js?v=20261204235008';
-import { resolveRef as cbResolve, condState as cbCond, bracketChampion as cbChampion, BYE as CB_BYE, refText as cbRefText } from './custom-bracket.js?v=20261204235008';
+import { blankGame, DAY_ORDER } from './schedule.js?v=20261205234002';
+import { sameConf, records, rpi, rating, indexName, usesNpi, confStandings, conferences, isFinal, winnerOf, loserOf, isTie, resultFor, regularSeasonDone, regSeasonChamp, regSeasonChamps, quadrants, kpi, usesKpi } from './standings.js?v=20261205234002';
+import { generatePoll } from './polls.js?v=20261205234002';
+import { hashStr } from './util.js?v=20261205234002';
+import { resolveRef as cbResolve, condState as cbCond, bracketChampion as cbChampion, BYE as CB_BYE, refText as cbRefText } from './custom-bracket.js?v=20261205234002';
 
 // ---------- tournament format ----------
 
@@ -527,6 +527,22 @@ function stageHost(ev, stageFrom) {
 }
 // The school whose field a regional match is at under this rule; null while
 // the last two rounds wait for their teams; undefined when the rule is off.
+// When an upset moves a region's last two rounds to another school, the
+// region takes that school's name, and its matches are relabeled (the
+// owner's ask, Dec. 2026). Another region already using the name gets the
+// school's own name instead.
+function renameForStageHost(season, ev) {
+  if (!ev.stageHost || ev.namedFor === ev.stageHost) return ev.name;
+  ev.namedFor = ev.stageHost;
+  if (ev.stageHost === ev.seeds[0]) return ev.name;
+  let nm = `${ev.stageHost} Region`;
+  if ((season.post?.regionals || []).some(o => o !== ev && o.name === nm)) nm = `${ev.stageHost} ${nm.split(' ').pop()}`;
+  const old = ev.name;
+  ev.name = nm;
+  for (const g of season.games) if (g.event === ev.id && g.label?.startsWith(`${old} · `)) g.label = nm + g.label.slice(old.length);
+  return nm;
+}
+
 export function regionalHost(ev, node) {
   if (!ev?.podHosts) return undefined;
   const from = Math.max(1, lastRoundOf(ev) - 1);
@@ -637,7 +653,7 @@ function advanceEvent(season, ev, { type, week, name }) {
         type, week: week + (node.wk || 0), day: node.day,
         order: node.t != null ? node.t : DAY_ORDER[node.day] + (type !== 'conf' && ['Mon', 'Tue', 'Wed'].includes(node.day) ? 7 : 0) + (node.key === 'G6' ? 0.5 : 0) + (node.depth || 0) * 0.01,
         home, away, neutral: regHost ? home !== regHost : atTop ? topNeutral : atHome ? false : !hosted || atHostAsVisitor, ...(regHost ? (home !== regHost ? { site: regHost } : {}) : topNeutral ? { site: ev.top } : atHostAsVisitor && !atHome ? { site: ev.host } : {}), event: ev.id, node: node.key,
-        label: `${name} · ${node.label}`,
+        label: `${ev.stageHost ? renameForStageHost(season, ev) : name} · ${node.label}`,
         ...(ev.kind === 'series' ? { series: ev.id, bestOf: 3 } : node.key[0] === 'F' && ev.kind === 'mcws' ? { series: `${ev.id}-finals`, bestOf: 3 } : {}),
       });
       season.games.push(g);

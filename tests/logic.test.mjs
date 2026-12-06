@@ -613,6 +613,7 @@ console.log(`${n} checks ok in ${Date.now() - t0} ms`);
 // seed in each group, the last two rounds the week after at the highest seed
 // left in the region.
 { const LG = await import('../js/league.js'), PS = await import('../js/postseason.js'), ST = await import('../js/standings.js');
+  let renamed = 0;
   for (const per of [16, 12, 8]) {
     const L = LG.newLeague({ side: 'women' }), s = LG.currentSeason(L);
     s.settings.ncaa = { ...(s.settings.ncaa || {}), regionals: 4, perRegional: per, wsSize: 4 };
@@ -634,10 +635,44 @@ console.log(`${n} checks ok in ${Date.now() - t0} ms`);
         if (rounds === 3) assert.equal(host, seedOf(g.home) < seedOf(g.away) ? g.home : g.away, 'first round at the higher seed');
         else assert.ok(seedOf(host) <= Math.min(seedOf(g.home), seedOf(g.away)), `${per}: early rounds at the group's highest seed`);
       }
+      // A region whose last two rounds moved after an upset is named for the new host, matches included.
+      if (best !== ev.seeds[0]) { renamed++; assert.ok(ev.name.includes(best) || ev.name.includes(s.teams[best].city.split(',')[0]), `${ev.name} named for ${best}`); }
+      for (const g of games) assert.ok(g.label.startsWith(`${ev.name} · `), `${g.label} carries ${ev.name}`);
       if (rounds === 4) { // four groups: each early match's host is the best seed of its group
         const hosts = new Set(early.map(at)); assert.ok(hosts.size <= 4, 'four group hosts');
       }
     }
   }
-  console.log('  regional hosts ok');
+  console.log(`  regional hosts ok (${renamed} regions renamed after an upset)`);
+}
+
+// An upset on purpose: every region's top seed loses its first match, so
+// the last two rounds move and the region is renamed.
+{ const LG = await import('../js/league.js'), ST = await import('../js/standings.js');
+  const L = LG.newLeague({ side: 'women' }), s = LG.currentSeason(L);
+  LG.simGames(s, g => g.type !== 'regional', { autoLock: true }); // up to the regionals
+  assert.ok(s.post.regionals?.length, 'the field is set');
+  const tops = new Set(s.post.regionals.map(ev => ev.seeds[0])), lost = new Set();
+  for (let guard = 0; guard < 2000; guard++) {
+    LG.simGames(s, () => false);
+    const g = s.games.filter(x => x.type === 'regional' && !ST.isFinal(x)).sort((a, b) => a.week - b.week || a.order - b.order || a.id - b.id)[0];
+    if (!g) break;
+    const top = [g.home, g.away].find(t => tops.has(t) && !lost.has(t));
+    LG.applyResult(g, LG.simResult(s, g));
+    if (top && ST.winnerOf(g) === top) { // turn the score around
+      for (const [h, a] of [['homeR', 'awayR'], ['homeLine', 'awayLine'], ['homeH', 'awayH'], ['homeE', 'awayE']]) [g[h], g[a]] = [g[a], g[h]];
+      if (g.pk) g.pk = { home: g.pk.away, away: g.pk.home };
+    }
+    if (top) lost.add(top);
+  }
+  LG.simGames(s, () => true, { autoLock: true });
+  let moved = 0;
+  for (const ev of s.post.regionals) {
+    if (ev.stageHost === ev.seeds[0]) continue;
+    moved++;
+    assert.ok(ev.name.startsWith(ev.stageHost) || ev.name.startsWith(s.teams[ev.stageHost].city.split(",")[0]), `${ev.name} named for ${ev.stageHost}`);
+    for (const g of s.games.filter(x => x.event === ev.id)) assert.ok(g.label.startsWith(`${ev.name} · `), g.label);
+  }
+  assert.equal(moved, s.post.regionals.length, 'every region moved');
+  console.log(`  renamed after upsets ok (${s.post.regionals.map(e => e.name).join(', ')})`);
 }

@@ -14,10 +14,10 @@
 // still; better classes lift it, and a team that rode a great senior class
 // drops when it graduates.
 
-import { rng, normal, hashStr, clamp } from './util.js?v=20261204235008';
-import { records } from './standings.js?v=20261204235008';
-import { cityPoint, miles } from './geo.js?v=20261204235008';
-import { OVR_WEIGHTS } from './sim.js?v=20261204235008';
+import { rng, normal, hashStr, clamp } from './util.js?v=20261205234002';
+import { records } from './standings.js?v=20261205234002';
+import { cityPoint, miles } from './geo.js?v=20261205234002';
+import { OVR_WEIGHTS } from './sim.js?v=20261205234002';
 
 export const RATING_KEYS = ['off', 'pit', 'def'];
 export const CLASS_PHASE = [0.35, 0.7, 1, 1];

@@ -45,7 +45,8 @@ repos, and theirs aren't ported here, unless the owner asks.
   highest seed in its group (four, or three with a bye, in a region of 9 to
   16; the higher seed in a region of 5 to 8): `regionalHost`, `ev.podHosts`,
   the owner's rule, Dec. 2026 (fields announced before keep the top seed's
-  field, `topHostRounds`). Women's default
+  field, `topHostRounds`). When an upset moves the last two rounds, the region takes the new
+  host's name and its matches are relabeled (`renameForStageHost`). Women's default
   is 4 regions of 8 (32 teams), men's 4 of 6 (24, top two seeds bye).
   Conference tournaments are single elimination, or a custom bracket
   from the bracket editor (below). User-facing text never
